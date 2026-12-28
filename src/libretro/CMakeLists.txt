@@ -318,14 +318,20 @@ if (HAVE_NETWORKING)
 endif()
 
 if (ORE)
-    # A Rust staticlib built for the host, so linux only for now; the
-    # libraries after it are libstd's, from rustc --print native-static-libs
-    if (NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
-        message(FATAL_ERROR "ORE is wired for linux only; the other platforms need libsmelt's native-static-libs for their own libc")
+    # A Rust staticlib built for the target, on Windows with --target
+    # x86_64-pc-windows-gnu; the libraries after it are libstd's, from
+    # rustc --print native-static-libs
+    if (MINGW)
+        set(SMELT_LIBS "${SMELT_DIR}/target/x86_64-pc-windows-gnu/release/libsmelt.a"
+            bcrypt advapi32 kernel32 ntdll userenv ws2_32 dbghelp synchronization)
+    elseif (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        set(SMELT_LIBS "${SMELT_DIR}/target/release/libsmelt.a" pthread dl m rt util)
+    else()
+        message(FATAL_ERROR "ORE is wired for linux and MinGW only; the other platforms need libsmelt's native-static-libs for their own libc")
     endif()
     target_compile_definitions(melondsds_libretro PRIVATE HAVE_ORE)
     target_include_directories(melondsds_libretro PRIVATE "${SMELT_DIR}/include")
-    target_link_libraries(melondsds_libretro PRIVATE "${SMELT_DIR}/target/release/libsmelt.a" pthread dl m rt util)
+    target_link_libraries(melondsds_libretro PRIVATE ${SMELT_LIBS})
 endif()
 
 if (TRACY_ENABLE)
